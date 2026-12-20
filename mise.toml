@@ -1,31 +1,35 @@
 [tools]
-python = "3.15.2"
-uv = "0.13.7"
+go = "1.27.5"
+golangci-lint = "2.16.0"
 
-[tasks.fmt]
-description = "✨ Format code with ruff"
-run = "uv run ruff format"
-
-[tasks.lint]
-description = "🔍 Lint code with ruff"
-run = "uv run ruff check"
-
-[tasks.typecheck]
-description = "🧐 Type check with ty"
-run = "uv run ty check src/ main.py"
-
-[tasks.vuln]
-description = "🛡️ Audit dependencies for known vulnerabilities"
-run = "uv audit"
-
-[tasks.install]
-description = "📦 Install dependencies into .venv from lockfile"
-run = "uv sync"
+[tasks.build]
+description = "🔨 Build the chneo4j binary into bin/"
+run = "go build -o bin/chneo4j ./cmd/chneo4j"
 
 [tasks.test]
-description = "🧪 Run tests"
-run = "uv run pytest"
+description = "🧪 Run Go tests with race detector"
+run = "go test ./... -race -count=1"
+
+[tasks.lint]
+description = "🔍 Run golangci-lint"
+run = "golangci-lint run ./..."
+
+[tasks.fmt]
+description = "✨ Format Go code with golangci-lint formatters"
+run = "golangci-lint fmt ./..."
+
+[tasks.vuln]
+description = "🛡️ Check for known vulnerabilities in dependencies"
+run = "go tool govulncheck ./..."
 
 [tasks.deps]
-description = "📥 Update and sync dependencies"
-run = "uv sync -U"
+description = "📥 Update dependencies"
+run = "go get -u ./... && go get -u tool && go mod tidy"
+
+[tasks.check]
+description = "✅ Format, lint, test and audit — run before pushing"
+run = ["mise run fmt", "mise run lint", "mise run test", "mise run vuln"]
+
+[tasks.clean]
+description = "🧹 Remove build artifacts"
+run = "rm -rf bin"

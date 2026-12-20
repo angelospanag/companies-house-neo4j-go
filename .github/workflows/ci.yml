@@ -7,24 +7,55 @@ on:
     branches: [main]
 
 jobs:
-  checks:
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.9.16
 
-      - name: Install dependencies
-        run: mise run install
+      - run: mise run lint
 
-      - name: Lint
-        run: mise run lint
+  test:
+    name: Test
+    runs-on: ubuntu-latest
 
-      - name: Type check
-        run: mise run typecheck
+    services:
+      neo4j:
+        image: neo4j:2026.10.1-community-trixie
+        ports:
+          - 7687:7687
+        env:
+          NEO4J_AUTH: neo4j/password
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p password 'RETURN 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
 
-      - name: Vulnerability audit
-        run: mise run vuln
+    steps:
+      - uses: actions/checkout@v7
 
-      - name: Run tests
-        run: mise run test
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.9.16
+
+      - run: mise run test
+        env:
+          NEO4J_TEST_URI: neo4j://localhost:7687
+          NEO4J_TEST_PASSWORD: password
+
+  vuln:
+    name: Vulnerability audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.9.16
+
+      - run: mise run vuln
